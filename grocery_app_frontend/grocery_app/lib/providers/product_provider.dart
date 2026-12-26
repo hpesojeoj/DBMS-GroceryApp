@@ -6,6 +6,9 @@ import '../models/product.dart';
 
 class ProductProvider with ChangeNotifier {
   List<Product> _products = [];
+  String? authToken;
+  // Called when the server rejects the login
+  VoidCallback? onUnauthorized;
   // Remember to use 'localhost' for web and '10.0.2.2' for Android emulator
   final String _apiUrl = 'http://localhost:5000/api/products';
 
@@ -35,7 +38,10 @@ class ProductProvider with ChangeNotifier {
     try {
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $authToken',
+        },
         body: json.encode({
           'name': name,
           'price': double.parse(price),
@@ -47,6 +53,9 @@ class ProductProvider with ChangeNotifier {
         final newProduct = Product.fromJson(json.decode(response.body));
         _products.add(newProduct);
         notifyListeners();
+      } else if (response.statusCode == 401) {
+        onUnauthorized?.call();
+        throw Exception('Please log in again');
       } else {
         throw Exception('Failed to add product');
       }

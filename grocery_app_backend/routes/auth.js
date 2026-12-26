@@ -3,6 +3,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { JWT_SECRET } = require('../config/jwt');
 const router = express.Router();
 
 // Register
@@ -43,7 +44,7 @@ router.post('/login', async (req, res) => {
             return res.status(400).json({ message: 'Invalid credentials' });
         }
 
-        const token = jwt.sign({ userId: user._id }, 'your_jwt_secret');
+        const token = jwt.sign({ userId: user._id }, JWT_SECRET);
         res.json({ token, userId: user._id });
     } catch (error) {
         // Send error as JSON

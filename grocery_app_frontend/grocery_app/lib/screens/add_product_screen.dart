@@ -41,8 +41,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
         _priceController.text,
         _imageUrlController.text,
       );
+      if (!mounted) return;
       Navigator.of(context).pop();
     } catch (error) {
+      if (!mounted) return;
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(

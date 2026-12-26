@@ -1,6 +1,7 @@
 // routes/products.js
 const express = require('express');
 const Product = require('../models/Product');
+const requireAuth = require('../middleware/requireAuth');
 const router = express.Router();
 
 // Get all products
@@ -13,8 +14,8 @@ router.get('/', async (req, res) => {
     }
 });
 
-// --- NEW ROUTE TO ADD A PRODUCT ---
-router.post('/', async (req, res) => {
+// --- NEW ROUTE TO ADD A PRODUCT (login required) ---
+router.post('/', requireAuth, async (req, res) => {
     const { name, price, imageUrl } = req.body;
 
     // Basic validation

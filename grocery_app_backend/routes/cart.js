@@ -1,12 +1,16 @@
 // routes/cart.js
 const express = require('express');
 const Cart = require('../models/Cart');
+const requireAuth = require('../middleware/requireAuth');
 const router = express.Router();
 
-// Get user's cart
-router.get('/:userId', async (req, res) => {
+// Every cart route needs a login, and only ever touches the logged-in user's own cart
+router.use(requireAuth);
+
+// Get the logged-in user's cart
+router.get('/', async (req, res) => {
     try {
-        const cart = await Cart.findOne({ userId: req.params.userId }).populate('items.productId');
+        const cart = await Cart.findOne({ userId: req.userId }).populate('items.productId');
         if (!cart) return res.json({ items: [] });
         res.json(cart);
     } catch (error) {
@@ -16,7 +20,8 @@ router.get('/:userId', async (req, res) => {
 
 // Add item to cart
 router.post('/add', async (req, res) => {
-    const { userId, productId, quantity } = req.body;
+    const { userId } = req;
+    const { productId, quantity } = req.body;
     try {
         let cart = await Cart.findOne({ userId });
 
@@ -51,7 +56,8 @@ router.post('/add', async (req, res) => {
 
 // Remove item from cart
 router.post('/remove', async (req, res) => {
-    const { userId, productId } = req.body;
+    const { userId } = req;
+    const { productId } = req.body;
     try {
         let cart = await Cart.findOne({ userId });
         if (!cart) return res.status(404).send("Cart not found");

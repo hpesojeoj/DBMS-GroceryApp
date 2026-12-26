@@ -9,9 +9,16 @@ class CartProvider with ChangeNotifier {
   Map<String, CartItem> _items = {};
   final String? authToken;
   final String? userId;
+  // Called when the server rejects the login
+  final VoidCallback? onUnauthorized;
   final String _apiUrl = 'http://localhost:5000/api/cart';
 
-  CartProvider(this.authToken, this.userId);
+  CartProvider(this.authToken, this.userId, this.onUnauthorized);
+
+  Map<String, String> get _headers => {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer $authToken',
+  };
 
   Map<String, CartItem> get items {
     return {..._items};
@@ -24,7 +31,11 @@ class CartProvider with ChangeNotifier {
   Future<void> fetchCart() async {
     if (userId == null) return;
     try {
-      final response = await http.get(Uri.parse('$_apiUrl/$userId'));
+      final response = await http.get(Uri.parse(_apiUrl), headers: _headers);
+      if (response.statusCode == 401) {
+        onUnauthorized?.call();
+        return;
+      }
       final extractedData = json.decode(response.body) as Map<String, dynamic>;
       final Map<String, CartItem> loadedItems = {};
 
@@ -48,15 +59,15 @@ class CartProvider with ChangeNotifier {
 
   Future<void> addItem(String productId) async {
     try {
-      await http.post(
+      final response = await http.post(
         Uri.parse('$_apiUrl/add'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'userId': userId,
-          'productId': productId,
-          'quantity': 1,
-        }),
+        headers: _headers,
+        body: json.encode({'productId': productId, 'quantity': 1}),
       );
+      if (response.statusCode == 401) {
+        onUnauthorized?.call();
+        return;
+      }
       await fetchCart(); // Refetch to get the updated cart state
     } catch (error) {
       rethrow;
@@ -65,11 +76,15 @@ class CartProvider with ChangeNotifier {
 
   Future<void> removeItem(String productId) async {
     try {
-      await http.post(
+      final response = await http.post(
         Uri.parse('$_apiUrl/remove'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({'userId': userId, 'productId': productId}),
+        headers: _headers,
+        body: json.encode({'productId': productId}),
       );
+      if (response.statusCode == 401) {
+        onUnauthorized?.call();
+        return;
+      }
       _items.remove(productId);
       notifyListeners();
     } catch (error) {

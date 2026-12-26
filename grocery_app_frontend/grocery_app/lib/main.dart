@@ -22,15 +22,23 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => ProductProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, ProductProvider>(
+          create: (_) => ProductProvider(),
+          update: (ctx, auth, products) => products!
+            ..authToken = auth.token
+            ..onUnauthorized = auth.logout,
+        ),
         ChangeNotifierProxyProvider<AuthProvider, CartProvider>(
-          create: (_) => CartProvider(null, null),
+          create: (_) => CartProvider(null, null, null),
           update: (ctx, auth, previousCart) =>
-              CartProvider(auth.token, auth.userId),
+              CartProvider(auth.token, auth.userId, auth.logout),
         ),
       ],
       child: Consumer<AuthProvider>(
         builder: (ctx, auth, _) => MaterialApp(
+          // Start over with fresh screens on login/logout, so that a logout
+          // also closes any screen opened on top of the home screen
+          key: ValueKey(auth.isAuth),
           title: 'Grocery App',
           debugShowCheckedModeBanner: false, // Hides the debug banner
           theme: ThemeData(
