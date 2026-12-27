@@ -8,9 +8,12 @@ import 'providers/cart_provider.dart';
 import 'providers/product_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'server_config.dart';
 import 'splash_screen.dart'; // Import the new splash screen
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await ServerConfig.load();
   runApp(const MyApp());
 }
 

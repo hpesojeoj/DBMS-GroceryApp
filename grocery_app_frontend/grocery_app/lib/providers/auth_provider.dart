@@ -1,15 +1,16 @@
 // lib/providers/auth_provider.dart
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../server_config.dart';
 
 class AuthProvider with ChangeNotifier {
   String? _token;
   String? _userId;
 
-  // Use 10.0.2.2 for Android Emulator
-  final String _apiUrl = 'http://localhost:5000/api/auth';
+  String get _apiUrl => '${ServerConfig.baseUrl}/api/auth';
 
   bool get isAuth {
     return token != null;
@@ -33,11 +34,13 @@ class AuthProvider with ChangeNotifier {
   ) async {
     try {
       final url = Uri.parse('$_apiUrl/$urlSegment');
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({'email': email, 'password': password}),
-      );
+      final response = await http
+          .post(
+            url,
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode({'email': email, 'password': password}),
+          )
+          .timeout(const Duration(seconds: 10));
 
       final responseData = json.decode(response.body);
       if (response.statusCode != 200 && response.statusCode != 201) {
@@ -52,10 +55,17 @@ class AuthProvider with ChangeNotifier {
         final userData = json.encode({'token': _token, 'userId': _userId});
         prefs.setString('userData', userData);
       }
+    } on http.ClientException {
+      throw Exception(_unreachableMessage);
+    } on TimeoutException {
+      throw Exception(_unreachableMessage);
     } catch (error) {
       rethrow;
     }
   }
+
+  String get _unreachableMessage =>
+      "Can't reach the server at ${ServerConfig.baseUrl}";
 
   Future<void> signup(String email, String password) async {
     return _authenticate(email, password, 'register');
@@ -83,6 +93,6 @@ class AuthProvider with ChangeNotifier {
     _userId = null;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    prefs.clear();
+    prefs.remove('userData'); // Keeps the saved server address
   }
 }

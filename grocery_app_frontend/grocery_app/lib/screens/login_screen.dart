@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../server_config.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -53,6 +54,16 @@ class _LoginScreenState extends State<LoginScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _changeServer() async {
+    final url = await showDialog<String>(
+      context: context,
+      builder: (ctx) => const _ServerDialog(),
+    );
+    if (url == null) return;
+    await ServerConfig.save(url);
+    if (mounted) setState(() {});
   }
 
   @override
@@ -143,6 +154,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             : 'I already have an account',
                       ),
                     ),
+                    TextButton(
+                      onPressed: _changeServer,
+                      child: Text(
+                        'Server: ${ServerConfig.baseUrl}',
+                        style: const TextStyle(color: Colors.grey),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -150,6 +168,58 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ServerDialog extends StatefulWidget {
+  const _ServerDialog();
+
+  @override
+  State<_ServerDialog> createState() => _ServerDialogState();
+}
+
+class _ServerDialogState extends State<_ServerDialog> {
+  final _controller = TextEditingController(text: ServerConfig.baseUrl);
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final url = ServerConfig.parse(_controller.text);
+    if (url == null) {
+      setState(() => _error = 'Please enter a valid address.');
+      return;
+    }
+    Navigator.of(context).pop(url);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Server address'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.url,
+        decoration: InputDecoration(
+          helperText: 'The computer running the backend, e.g. 192.168.1.20',
+          helperMaxLines: 2,
+          errorText: _error,
+        ),
+        onSubmitted: (_) => _save(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(onPressed: _save, child: const Text('Save')),
+      ],
     );
   }
 }

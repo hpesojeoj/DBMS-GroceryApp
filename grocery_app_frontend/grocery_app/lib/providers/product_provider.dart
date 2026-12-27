@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../models/product.dart';
+import '../server_config.dart';
 
 class ProductProvider with ChangeNotifier {
   List<Product> _products = [];
   String? authToken;
   // Called when the server rejects the login
   VoidCallback? onUnauthorized;
-  // Remember to use 'localhost' for web and '10.0.2.2' for Android emulator
-  final String _apiUrl = 'http://localhost:5000/api/products';
+  String get _apiUrl => '${ServerConfig.baseUrl}/api/products';
 
   List<Product> get products {
     return [..._products];

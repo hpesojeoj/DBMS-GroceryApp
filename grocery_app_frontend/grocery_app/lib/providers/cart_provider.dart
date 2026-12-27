@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../models/cart_item.dart';
 import '../models/product.dart';
+import '../server_config.dart';
 
 class CartProvider with ChangeNotifier {
   Map<String, CartItem> _items = {};
@@ -11,7 +12,7 @@ class CartProvider with ChangeNotifier {
   final String? userId;
   // Called when the server rejects the login
   final VoidCallback? onUnauthorized;
-  final String _apiUrl = 'http://localhost:5000/api/cart';
+  String get _apiUrl => '${ServerConfig.baseUrl}/api/cart';
 
   CartProvider(this.authToken, this.userId, this.onUnauthorized);
 
